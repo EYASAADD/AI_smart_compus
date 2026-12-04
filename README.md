@@ -33,6 +33,8 @@ Prérequis : Docker Engine + Docker Compose (testé dans WSL 2 / Ubuntu, Docker 
 cp .env.example .env              # puis mettre un vrai secret : openssl rand -hex 32 → JWT_SECRET
 docker compose up --build -d      # PostgreSQL 16 + pgvector, API FastAPI, frontend React
 docker compose exec backend python import_catalogue.py   # charge le catalogue officiel IIT (une fois)
+docker compose exec backend python import_documents.py   # documents officiels IIT (site + data/documents_fournis/)
+docker compose exec backend python import_tarifs.py      # grille officielle des frais 2026-2027 (table tarifs)
 ```
 
 | Service | URL |
@@ -80,16 +82,18 @@ Backlog « Project Supervision » du professeur.
 | SA-12 Tables du catalogue | ✅ | `formations`, `conditions`, `tarifs` |
 | SA-13 Tables utilisateurs et candidatures | ✅ | `users`, `profils_candidats`, `applications`… |
 | SA-14 Tables documents et synchronisation (RAG) | ✅ structure | `sources_web`, `pages_web`, `chunks`, `synchronisations` |
-| SA-16 / SA-17 PostgreSQL, tables, relations, migrations | ✅ | PostgreSQL 16 + pgvector, Alembic 0001 → 0005 |
+| SA-16 / SA-17 PostgreSQL, tables, relations, migrations | ✅ | PostgreSQL 16 + pgvector, Alembic 0001 → 0007 |
 | SA-18 Données de démonstration | ✅ | `seed.py` (comptes) + `import_catalogue.py` (catalogue IIT officiel) |
 | SA-20 / SA-21 API formations, conditions, tarifs | ✅ | `app/routers/formations.py` |
 | SA-25 Sessions visiteurs (expiration, limite de messages) | ✅ | `app/routers/conversations.py` |
 | SA-26 Mémoire temporaire (historique transmis à l'assistant) | ✅ | `app/assistant.py` |
 | SA-29 Rattacher la conversation d'un visiteur à son compte | ✅ | `POST /conversations/{id}/rattacher` |
-| SA-22 Vérifier les API | ◐ 14 tests, base de test pas encore séparée | `apps/backend/tests` |
+| SA-22 Vérifier les API | ◐ 19 tests, base de test pas encore séparée | `apps/backend/tests` |
 | SA-3 / SA-4 Acteurs, processus, architecture | ◐ documentation | diagramme de classes UML à partager |
 | **SA-30, SA-32 → SA-38 Sélection et intégration du LLM** | ❌ **à faire** | `app/assistant.py` |
-| **SA-39 → SA-58 Gestion documentaire, RAG, évaluation** (sprint 2) | ❌ **à faire** | voir section 8 |
+| SA-41 API de gestion des documents officiels (sprint 2) | ✅ | `app/routers/documents.py` |
+| SA-42 Enregistrer les fichiers et leurs informations (sprint 2) | ✅ | table `documents`, `app/documents.py`, `import_documents.py` (15 documents IIT : 10 du site, 5 fournis) |
+| **SA-43 → SA-58 Extraction, embeddings, synchronisation, RAG, évaluation** (sprint 2) | ❌ **à faire** | voir section 8 |
 
 ---
 
@@ -127,8 +131,10 @@ navigateur ──► frontend (React 18, Vite, Tailwind)   :5173
 | `apps/backend/app/models/models.py` | Les 15 tables (source de vérité de la structure) |
 | `apps/backend/app/routers/` | Routes : auth, formations, applications, interviews, conversations, users |
 | `apps/backend/app/assistant.py` | **Point d'insertion du RAG + LLM** |
-| `apps/backend/migrations/versions/` | Migrations Alembic 0001 → 0005 |
+| `apps/backend/migrations/versions/` | Migrations Alembic 0001 → 0007 |
 | `apps/backend/data/catalogue_officiel.json` | Catalogue IIT officiel (chargé par `import_catalogue.py`) |
+| `apps/backend/data/documents_officiels.json` | Documents officiels IIT retenus, archivés et écartés (chargés par `import_documents.py`) |
+| `apps/backend/data/tarifs_officiels.json` | Grille des frais IIT 2026-2027 transcrite (chargée par `import_tarifs.py`) |
 | `apps/backend/data/rag_sources.json` | Sources du RAG, pages exclues, informations réservées au LLM |
 | `apps/backend/tests/` | Tests d'intégration (pytest) |
 | `apps/frontend/src/services/` | Appels à l'API (`formations.ts`, `conversations.ts`, `auth.ts`…) |
@@ -145,10 +151,11 @@ Versions : Python 3.12, FastAPI 0.163, SQLAlchemy 2.1, Alembic 1.20, Pydantic 2,
 | Domaine | Tables |
 | :--- | :--- |
 | Utilisateurs (SA-13) | `users` (avec `actif`), `profils_candidats` |
-| Catalogue (SA-12) | `formations`, `conditions`, `tarifs` |
+| Catalogue (SA-12) | `formations`, `conditions`, `tarifs` : 121 lignes officielles 2026-2027, une par formation × année d'études × public (`NATIONAL` en TND / `ETRANGER` en EUR) × langue (`FR` / `ANG`) × profil (`STANDARD` / `DIPLOME_NAU`), avec inscription + scolarité et lien vers le document source |
 | Candidatures (SA-13) | `applications` (une seule par candidat et par formation), `consents`, `interviews`, `interview_slots` |
 | Assistant | `conversations` (`user_id` vide = visiteur, `derniere_activite`, `date_rattachement`), `messages` |
 | RAG (SA-14) | `sources_web`, `pages_web` (hash SHA-256, statut), `chunks` (`VECTOR(1024)`, index HNSW cosinus), `synchronisations` |
+| Documents officiels (SA-42) | `documents` : informations + fichier (chemin, type, taille, SHA-256 unique, version), statut `BROUILLON` / `PUBLIE` / `ARCHIVE`, `statut_indexation` ; un `chunk` vient d'une page **ou** d'un document |
 
 Les rôles, établissements, statuts et décisions sont protégés par des contraintes `CHECK` :
 PostgreSQL refuse toute autre valeur.
@@ -160,6 +167,8 @@ PostgreSQL refuse toute autre valeur.
 | 0003 | SA-14 : tables du RAG + extension `vector` |
 | 0004 | SA-25 / SA-29 : expiration et rattachement des conversations |
 | 0005 | `formations.modalite` |
+| 0006 | SA-41 / SA-42 : table `documents`, `chunks.document_id` |
+| 0007 | SA-12 : grille des frais (`tarifs` : montants à 3 décimales, année, public, langue, profil, source) |
 
 **Modifier la structure :**
 ```bash
@@ -188,6 +197,12 @@ Documentation interactive : http://localhost:8000/docs. Erreurs au format
 | Entretiens | `GET /interviews/{id}/slots`, `POST …/slot-selection`, `…/confirm`, `…/decision` | candidat / responsables |
 | Conversations | `POST /conversations`, `POST /conversations/{id}/messages`, `GET /conversations/{id}`, `GET /conversations`, **`POST /conversations/{id}/rattacher`** | visiteur ou candidat |
 | Utilisateurs | `GET/POST /users`, `PATCH/DELETE /users/{id}` | administrateur (lecture : direction) |
+| Documents officiels | `POST /documents` (multipart : `fichier`, `titre`, `etablissement`, `type_document`, `formation_id`?, `publier`?), `GET /documents` (`?etablissement`, `type_document`, `statut`, `formation_id`), `GET /documents/types`, `GET /documents/{id}`, `GET /documents/{id}/fichier`, `PATCH /documents/{id}`, `PUT /documents/{id}/fichier` (nouvelle version), `POST …/publier`, `POST …/archiver`, `DELETE /documents/{id}` | responsable académique, admin (lecture : direction) |
+
+**Règles des documents** : PDF, DOCX, TXT ou MD, 20 Mo maximum, contenu vérifié (un `.exe` renommé en `.pdf` est refusé).
+Un même fichier ne peut être déposé deux fois (HTTP 409 `DOCUMENT_EXISTANT`). Les fichiers sont dans le volume Docker
+`documents` (`/data/documents`), nommés par leur empreinte SHA-256. Remplacer le fichier crée une nouvelle version et remet
+l'indexation à `EN_ATTENTE`. Archiver retire le document de l'assistant ; un document publié ne peut pas être supprimé.
 
 **Règles des conversations de visiteurs** (réglables dans `app/config.py`) :
 
@@ -219,7 +234,7 @@ de démonstration du navigateur (voir [Points connus](#9-points-connus-à-traite
 ## 7. Tests
 
 ```bash
-docker compose exec backend pytest -q tests          # 14 tests
+docker compose exec backend pytest -q tests          # 19 tests
 docker compose exec frontend npx tsc -b --noEmit     # vérification TypeScript
 ```
 ⚠️ Les tests écrivent dans la base de développement (comptes `candidat.xxxx@test.tn`, `visiteur.xxxx@test.tn`).
@@ -249,13 +264,21 @@ utilise l'historique pour garder le sujet de la conversation.
 - Modèles SQLAlchemy `SourceWeb`, `PageWeb`, `Chunk`, `Synchronisation` dans `models.py`.
 - `data/rag_sources.json` : sources (IIT d'abord), page exclue (`/mastere/`), informations réservées au LLM.
 - `robots.txt` de https://iit.tn : tout est autorisé.
+- **Documents officiels (SA-41 / SA-42)** : table `documents` et API. 15 documents de l'IIT sont enregistrés
+  et publiés : 10 récupérés sur le site, plus 5 fournis par l'établissement (grille des **frais 2026-2027** et
+  plans d'études des 4 licences en informatique). Les fichiers fournis sont internes : ils sont dans
+  `apps/backend/data/documents_fournis/`, **exclus de Git** ; les demander au responsable du projet.
+  Venant du site : critères d'admission, règlement intérieur, 6 plans d'études, politique qualité, mobilité
+  internationale. Tous sont en `statut_indexation = EN_ATTENTE` (à indexer, SA-44 à SA-46). Les plans d'études Génie Industriel, Mécanique et Procédés contiennent
+  surtout des images : vérifier l'extraction du texte (prévoir l'OCR si besoin).
 
 ### Ordre conseillé (backlog sprint 2)
 1. **SA-30 — choisir le LLM et le modèle d'embedding.** La colonne attend des vecteurs de **1024**
    dimensions (ex. bge-m3, multilingual-e5-large, adaptés au français). Autre taille = nouvelle migration.
    Ne jamais committer de clé d'API : la mettre dans `.env` et l'ajouter à `app/config.py` et à `.env.example`.
 2. **SA-44 — collecter et extraire le texte** des pages de https://iit.tn (sauf `/mastere/`) → `pages_web`
-   (`contenu_texte`, `hash_contenu` SHA-256, `url_source` des formations déjà en base).
+   (`contenu_texte`, `hash_contenu` SHA-256, `url_source` des formations déjà en base), et des documents
+   `PUBLIE` → `documents.contenu_texte`.
 3. **SA-45 / SA-46 — découper et vectoriser** → `chunks` (`ordre`, `contenu`, `embedding`).
 4. **SA-53 — recherche** : les k morceaux les plus proches (`embedding <=> :vecteur_question`, distance cosinus).
 5. **SA-54 / SA-55 — réponse avec sources** : envoyer au LLM la question, l'historique et les passages,
@@ -272,8 +295,8 @@ utilise l'historique pour garder le sujet de la conversation.
 - **Une panne n'est pas une suppression (SA-50).** Une page en erreur (ex. HTTP 503) passe au statut
   `ERREUR` mais **garde ses chunks** ; ne la marquer `SUPPRIMEE` qu'après plusieurs 404 confirmés.
 - L'assistant ne doit **pas proposer** *Génie des Télécommunications* (absent du plan d'études).
-- SA-40 à SA-42 (dépôt de documents officiels) : prévoir que `pages_web` puisse aussi accueillir des
-  **fichiers** (brochures PDF), pour ne pas dépendre d'un seul site (cf. la panne de l'ISB).
+- **Seuls les documents `PUBLIE` vont dans le RAG.** Un document archivé perd ses `chunks` ; un fichier remplacé
+  doit être réindexé (`statut_indexation = EN_ATTENTE`).
 
 ---
 
@@ -285,12 +308,16 @@ utilise l'historique pour garder le sujet de la conversation.
 | Parcours de candidature côté frontend | Le dossier candidat, les pièces jointes et une partie des listes utilisent encore le stockage du navigateur (`services/store.ts`, `mockData.ts`) au lieu de l'API. |
 | Entretiens | Pas de route pour créer un entretien : script `apps/backend/create_interview.py`. |
 | ISB | Catalogue ISB à charger quand https://isb.tn sera de nouveau en ligne ; une formation **de test** ISB reste affichée en attendant. |
+| Frais IIT | Grille officielle 2026-2027 chargée dans `tarifs` (121 lignes) et enregistrée comme document `FRAIS`. Exemple : Licence informatique, 1ère année, national francophone = 6800 DT (800 d'inscription + 6000 de scolarité). La grille prévoit 9 tranches mensuelles (15/09 → avant les examens du S2) ; l'équipe indique 10 mois (septembre → juin) : **à confirmer avec le service financier** avant de faire calculer une mensualité par l'assistant. Non repris : « Licence industriel » (étrangers, formations concernées inconnues), Mastère (absent). À signaler à l'IIT : RIB différent entre le site (25 007…) et la grille (25 022… / 25 050…), tranche mal saisie (« 11227,500 », ingénieur informatique ANG, étrangers), dates Génie Civil restées en 2025-2026. **L'assistant ne doit pas donner de coordonnées bancaires** : renvoyer vers le service financier. |
+| Documents IIT | Le « Guide des étudiants » lié sur le site est un lien cassé (HTTP 404). Pas de calendrier universitaire publié. |
+| Interface documents | Les API de SA-41 existent, mais pas encore d'écran dans l'espace « Service admissions » : utiliser Swagger (`/docs`). |
 
 **À ne jamais publier :** `.env`, clés d'API, bases `*.db`, dossiers `.venv*` (tous exclus par le `.gitignore`).
 
 > Toute l'équipe travaille avec Docker : le mode local avec SQLite et les environnements `.venv312` /
 > `.venv-local` ne sont plus utilisés et ont été retirés du dépôt. Les dépendances Python sont dans
 > `apps/backend/requirements.txt` et s'installent automatiquement dans le conteneur.
+
 
 ---
 

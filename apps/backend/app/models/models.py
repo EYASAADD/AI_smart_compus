@@ -53,6 +53,16 @@ DECISIONS = ("ACCEPTEE", "REFUSEE", "COMPLEMENT_DEMANDE", "FAVORABLE", "DEFAVORA
 AUTEURS_MESSAGE = ("CANDIDAT", "ASSISTANT")
 STATUTS_PAGE = ("ACTIVE", "SUPPRIMEE", "ERREUR")
 STATUTS_SYNCHRO = ("EN_COURS", "REUSSIE", "ECHOUEE")
+# Grille des frais (SA-12)
+PUBLICS_TARIF = ("NATIONAL", "ETRANGER")
+LANGUES_TARIF = ("FR", "ANG")
+PROFILS_TARIF = ("STANDARD", "DIPLOME_NAU")  # DIPLOME_NAU : tarif réduit des diplômés Licence/Préparatoire NAU
+# SA-41 / SA-42 : documents officiels (PDF, Word, texte) qui alimentent le RAG
+TYPES_DOCUMENT = (
+    "ADMISSION", "FRAIS", "PLAN_ETUDES", "REGLEMENT", "GUIDE", "CALENDRIER", "INTERNATIONAL", "QUALITE", "AUTRE",
+)
+STATUTS_DOCUMENT = ("BROUILLON", "PUBLIE", "ARCHIVE")  # seuls les documents PUBLIE vont dans le RAG
+STATUTS_INDEXATION = ("EN_ATTENTE", "INDEXE", "ERREUR")  # suivi du traitement RAG (SA-44 à SA-50)
 
 # Taille des vecteurs : doit correspondre au modèle d'embedding retenu pour le RAG.
 # 1024 = bge-m3, multilingual-e5-large, voyage-3.5... Changer cette valeur = nouvelle migration.
@@ -125,13 +135,37 @@ class Condition(Base):
 
 
 class Tarif(Base):
+    """Frais d'une formation pour une année d'études et un public donnés (grille officielle DC-RF-01).
+
+    montant = frais_inscription + frais_scolarite. Les montants ont 3 décimales (millimes du dinar).
+    Les colonnes ajoutées en 0007 sont facultatives pour garder les anciens tarifs de démonstration.
+    """
     __tablename__ = "tarifs"
-    __table_args__ = (CheckConstraint("montant >= 0", name="ck_tarifs_montant_positif"),)
+    __table_args__ = (
+        CheckConstraint("montant >= 0", name="ck_tarifs_montant_positif"),
+        CheckConstraint(valeurs_autorisees("public", PUBLICS_TARIF, nullable=True), name="ck_tarifs_public"),
+        CheckConstraint(valeurs_autorisees("langue", LANGUES_TARIF, nullable=True), name="ck_tarifs_langue"),
+        CheckConstraint(valeurs_autorisees("profil", PROFILS_TARIF, nullable=True), name="ck_tarifs_profil"),
+        CheckConstraint("annee_etude IS NULL OR annee_etude BETWEEN 1 AND 6", name="ck_tarifs_annee_etude"),
+        UniqueConstraint(
+            "formation_id", "annee_universitaire", "annee_etude", "public", "langue", "profil",
+            name="uq_tarifs_grille", postgresql_nulls_not_distinct=True,
+        ),
+    )
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     formation_id: Mapped[int] = mapped_column(ForeignKey("formations.id"))
-    montant: Mapped[Decimal] = mapped_column(Numeric(10, 2))  # montant exact (pas de float pour l'argent)
+    montant: Mapped[Decimal] = mapped_column(Numeric(12, 3))  # montant exact (pas de float pour l'argent)
     devise: Mapped[str] = mapped_column(String, default="TND")
     periode: Mapped[str] = mapped_column(String, default="annuel")
+    annee_universitaire: Mapped[str | None] = mapped_column(String(9), nullable=True)  # ex. « 2026-2027 »
+    annee_etude: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1 = 1ère année
+    public: Mapped[str | None] = mapped_column(String, nullable=True)  # NATIONAL ou ETRANGER
+    langue: Mapped[str | None] = mapped_column(String, nullable=True)  # FR, ANG ; vide = non précisé
+    profil: Mapped[str | None] = mapped_column(String, nullable=True)  # STANDARD ou DIPLOME_NAU
+    frais_inscription: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
+    frais_scolarite: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
+    document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id", ondelete="SET NULL"), nullable=True)
+    reference: Mapped[str | None] = mapped_column(String, nullable=True)  # ex. « DC-RF-01 v04 du 05/08/2026 »
     formation: Mapped["Formation"] = relationship(back_populates="tarifs")
 
 
@@ -251,11 +285,62 @@ class PageWeb(Base):
     chunks: Mapped[list["Chunk"]] = relationship(back_populates="page", cascade="all, delete-orphan")
 
 
+class Document(Base):
+    """SA-42 : un document officiel déposé (fichier + informations).
+
+    Le fichier est stocké sur disque (settings.DOCUMENTS_DIR) sous un nom tiré de son empreinte SHA-256 :
+    deux dépôts du même fichier sont refusés, et une modification du fichier se voit au changement d'empreinte.
+    """
+    __tablename__ = "documents"
+    __table_args__ = (
+        CheckConstraint(valeurs_autorisees("etablissement", ETABLISSEMENTS), name="ck_documents_etablissement"),
+        CheckConstraint(valeurs_autorisees("type_document", TYPES_DOCUMENT), name="ck_documents_type"),
+        CheckConstraint(valeurs_autorisees("statut", STATUTS_DOCUMENT), name="ck_documents_statut"),
+        CheckConstraint(valeurs_autorisees("statut_indexation", STATUTS_INDEXATION), name="ck_documents_statut_indexation"),
+        CheckConstraint("taille_octets > 0", name="ck_documents_taille"),
+        CheckConstraint("version >= 1", name="ck_documents_version"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    # Informations décrivant le document
+    etablissement: Mapped[str] = mapped_column(String, index=True)
+    titre: Mapped[str] = mapped_column(String)
+    type_document: Mapped[str] = mapped_column(String)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    formation_id: Mapped[int | None] = mapped_column(
+        ForeignKey("formations.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    url_source: Mapped[str | None] = mapped_column(String, nullable=True)  # adresse officielle du fichier
+    page_origine: Mapped[str | None] = mapped_column(String, nullable=True)  # page du site qui le présente
+    # Fichier
+    nom_fichier: Mapped[str] = mapped_column(String)  # nom d'origine, rendu au téléchargement
+    chemin_fichier: Mapped[str] = mapped_column(String)  # relatif à DOCUMENTS_DIR
+    type_mime: Mapped[str] = mapped_column(String)
+    taille_octets: Mapped[int] = mapped_column(Integer)
+    hash_fichier: Mapped[str] = mapped_column(String(64), unique=True)  # SHA-256
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # Cycle de vie
+    statut: Mapped[str] = mapped_column(String, default="BROUILLON", server_default="BROUILLON")
+    statut_indexation: Mapped[str] = mapped_column(String, default="EN_ATTENTE", server_default="EN_ATTENTE")
+    message_erreur: Mapped[str | None] = mapped_column(Text, nullable=True)  # dernière erreur de traitement
+    contenu_texte: Mapped[str | None] = mapped_column(Text, nullable=True)  # rempli par l'extraction (SA-44)
+    depose_par: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    date_creation: Mapped[datetime] = mapped_column(DateTime, default=now)
+    date_mise_a_jour: Mapped[datetime] = mapped_column(DateTime, default=now)
+    date_publication: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    formation: Mapped["Formation | None"] = relationship()
+    chunks: Mapped[list["Chunk"]] = relationship(back_populates="document", cascade="all, delete-orphan")
+
+
 class Chunk(Base):
-    """Un morceau de page et son vecteur, utilisé pour la recherche du RAG."""
+    """Un morceau de texte et son vecteur, utilisé pour la recherche du RAG.
+
+    Il provient soit d'une page web, soit d'un document officiel (exactement l'un des deux).
+    """
     __tablename__ = "chunks"
     __table_args__ = (
+        CheckConstraint("(page_id IS NULL) <> (document_id IS NULL)", name="ck_chunks_une_seule_origine"),
         UniqueConstraint("page_id", "ordre", name="uq_chunks_page_ordre"),
+        UniqueConstraint("document_id", "ordre", name="uq_chunks_document_ordre"),
         Index(
             "ix_chunks_embedding_hnsw",
             "embedding",
@@ -265,13 +350,17 @@ class Chunk(Base):
         ),
     )
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    page_id: Mapped[int] = mapped_column(ForeignKey("pages_web.id", ondelete="CASCADE"))
-    ordre: Mapped[int] = mapped_column(Integer)  # position du morceau dans la page
+    page_id: Mapped[int | None] = mapped_column(ForeignKey("pages_web.id", ondelete="CASCADE"), nullable=True)
+    document_id: Mapped[int | None] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    ordre: Mapped[int] = mapped_column(Integer)  # position du morceau dans la page ou le document
     contenu: Mapped[str] = mapped_column(Text)
     nb_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM), nullable=True)
     date_creation: Mapped[datetime] = mapped_column(DateTime, default=now)
-    page: Mapped["PageWeb"] = relationship(back_populates="chunks")
+    page: Mapped["PageWeb | None"] = relationship(back_populates="chunks")
+    document: Mapped["Document | None"] = relationship(back_populates="chunks")
 
 
 class Synchronisation(Base):

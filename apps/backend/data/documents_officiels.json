@@ -1,0 +1,133 @@
+{
+  "_role": "Documents officiels publiés sur les sites des établissements (SA-42). Chargés par : docker compose exec backend python import_documents.py",
+  "_releve": "Relevé sur https://iit.tn/ (plan du site page-sitemap.xml, 70 pages) le 2026-12-03.",
+  "documents": [
+    {
+      "etablissement": "IIT",
+      "titre": "Critères d'admission",
+      "type_document": "ADMISSION",
+      "url_source": "https://iit.tn/wp-content/uploads/2026/10/Criteres_d_admission.pdf",
+      "page_origine": "https://iit.tn/test/procedure-et-frais-dinscription/"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Règlement intérieur (DC-SC-04, version 09, 2026)",
+      "type_document": "REGLEMENT",
+      "url_source": "https://iit.tn/wp-content/uploads/2026/08/DC-SC-04-Reglement-interieure-V09-2026.pdf",
+      "page_origine": "https://iit.tn/test/guide-etudiants-reglement-interieur/"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Plan d'études : Licence en informatique",
+      "type_document": "PLAN_ETUDES",
+      "description": "Publié sur l'ancienne page « Licence Génie Logiciel et Système d'Information » (2025).",
+      "archive": "Remplacé par les plans d'études des 4 licences en informatique (formulaires d'habilitation du 21/07/2025). Décision d'équipe du 2026-12-04.",
+      "url_source": "https://iit.tn/wp-content/uploads/2025/08/Plan_EtudeLicence-Info-1.pdf",
+      "page_origine": "https://iit.tn/licence-genie-logiciel-et-systheme-dinformation/"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Plan d'études 2025-2026 : Cycle Ingénieur Génie Civil",
+      "type_document": "PLAN_ETUDES",
+      "formation": "Cycle Ingénieur Génie Civil",
+      "url_source": "https://iit.tn/wp-content/uploads/2025/08/plan-detude-2025_2026-GC.pdf",
+      "page_origine": "https://iit.tn/filieres-ingenieur/genie-civil/"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Plan d'études : Cycle Ingénieur Génie Industriel",
+      "type_document": "PLAN_ETUDES",
+      "formation": "Cycle Ingénieur Génie Industriel",
+      "url_source": "https://iit.tn/wp-content/uploads/2026/01/Plan_EtudeIndus_1.pdf",
+      "page_origine": "https://iit.tn/filieres-ingenieur/genie-industriel-2/"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Plan d'études : Cycle Ingénieur Génie Mécanique",
+      "type_document": "PLAN_ETUDES",
+      "formation": "Cycle Ingénieur Génie Mécanique",
+      "url_source": "https://iit.tn/wp-content/uploads/2026/01/Plan_EtudeMeca_1.pdf",
+      "page_origine": "https://iit.tn/filieres-ingenieur/genie-mecanique-2/"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Plan d'études : Ingénieur Génie des Procédés",
+      "type_document": "PLAN_ETUDES",
+      "formation": "Ingénieur Génie des Procédés",
+      "url_source": "https://iit.tn/wp-content/uploads/2026/01/Plan_EtudeProcedes_1.pdf",
+      "page_origine": "https://iit.tn/genie-des-procedes/"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Plan d'études 2026 : Cycle Ingénieur Génie Informatique",
+      "type_document": "PLAN_ETUDES",
+      "formation": "Cycle Ingénieur Génie Informatique",
+      "url_source": "https://iit.tn/wp-content/uploads/2026/09/Plan_Etude_GI_2026.pdf",
+      "page_origine": "https://iit.tn/filieres-ingenieur/genie-informatique-2/"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Politique qualité de l'IIT (PQ-MQ-01, version 09)",
+      "type_document": "QUALITE",
+      "url_source": "https://iit.tn/wp-content/uploads/2026/10/PQ-MQ-01-Politique-Qualite-de-lIIT-V09.pdf",
+      "page_origine": "https://iit.tn/a-propos/politique-qualite/"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Présentation du Passeport des Études (mobilité internationale)",
+      "type_document": "INTERNATIONAL",
+      "url_source": "https://iit.tn/wp-content/uploads/2025/07/Presentation-Passeport-des-Etudes.pdf",
+      "page_origine": "https://iit.tn/international-iit/mobilite-internationale/"
+    }
+  ],
+  "_documents_fournis": "Documents remis par l'établissement, absents du site. Les fichiers sont dans data/documents_fournis/ (hors Git : documents internes) ; à demander au responsable du projet.",
+  "documents_fournis": [
+    {
+      "etablissement": "IIT",
+      "titre": "Frais de scolarité 2026-2027 (toutes les formations de l'IIT)",
+      "type_document": "FRAIS",
+      "description": "Grilles DC-RF-01 : tarifs nationaux et étudiants étrangers (en euros), cursus francophones et anglophones, tarifs réduits pour les diplômés NAU, échéanciers mensuels, trimestriels et semestriels.",
+      "fichier": "FRAIS DE SCOLARITE 2026-2027.pdf"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Plan d'études : Licence en informatique, Big Data et Analyse de données",
+      "type_document": "PLAN_ETUDES",
+      "description": "Formulaire d'habilitation (version du 21/07/2025) : semestres 1 à 6, crédits, coefficients, volumes horaires.",
+      "formation": "Licence en informatique : Big Data et Analyse de données",
+      "fichier": "DATA-IIT - Demande Habilitation-Licence en Informatique.pdf"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Plan d'études : Licence en informatique, Génie Logiciel & Systèmes Intelligents",
+      "type_document": "PLAN_ETUDES",
+      "description": "Formulaire d'habilitation (version du 21/07/2025) : semestres 1 à 6, crédits, coefficients, volumes horaires.",
+      "formation": "Licence en informatique : Génie Logiciel & Systèmes Intelligents",
+      "fichier": "GLSI-IIT - Licence en Informatique V2.pdf"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Plan d'études : Licence en informatique, Systèmes Embarqués et IoT",
+      "type_document": "PLAN_ETUDES",
+      "description": "Formulaire d'habilitation (version du 21/07/2025) : semestres 1 à 6, crédits, coefficients, volumes horaires.",
+      "formation": "Licence en informatique : Systèmes Embarqués et Internet des Objets (IoT)",
+      "fichier": "IOT-IIT - Licence en Informatique.docx.pdf"
+    },
+    {
+      "etablissement": "IIT",
+      "titre": "Plan d'études : Licence en informatique, Réseaux et Cybersécurité",
+      "type_document": "PLAN_ETUDES",
+      "description": "Formulaire d'habilitation (version du 21/07/2025) : semestres 1 à 6, crédits, coefficients, volumes horaires.",
+      "formation": "Licence en informatique : Réseaux et Cybersécurité",
+      "fichier": "Reseaux-IIT - Demande Habilitation-Licence en Informatique.pdf"
+    }
+  ],
+  "non_retenus": [
+    {"url": "http://sc1isb2.universe.wf/wp-content/uploads/2024/04/Guide-des-Etudiants-version-finale-FOR-WEB.pdf", "raison": "Lien cassé (HTTP 404) le 2026-12-03, sur un ancien hébergement."},
+    {"url": "http://sc1isb2.universe.wf/wp-content/uploads/2024/04/New-reglement-interieur.pdf", "raison": "Ancien règlement (2024) remplacé par DC-SC-04 V09-2026."},
+    {"url": "https://iit.tn/wp-content/uploads/2026/07/ANNEX-3-Student-Announcement.pdf", "raison": "Appel Erasmus+ ponctuel, hors admissions."},
+    {"url": "https://iit.tn/wp-content/uploads/2026/07/KA171-Application-Form-Incoming-Student.docx", "raison": "Formulaire Erasmus+ à remplir, pas une source d'information."},
+    {"url": "https://iit.tn/wp-content/uploads/2026/11/Avis-dappel-a-manifestation-dinteret-DigitalLife4ALL.pdf", "raison": "Appel à manifestation d'intérêt (projet), hors admissions."},
+    {"url": "https://iit.tn/wp-content/uploads/2026/11/Termes-de-reference-DigitalLife4ALL.pdf", "raison": "Termes de référence d'un projet, hors admissions."}
+  ]
+}

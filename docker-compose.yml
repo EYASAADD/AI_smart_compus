@@ -31,10 +31,12 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: http://localhost:5173
       WATCHFILES_FORCE_POLLING: "true"   # rechargement auto fiable sur /mnt/c (WSL)
+      DOCUMENTS_DIR: /data/documents     # SA-42 : fichiers des documents officiels
     ports:
       - "8000:8000"
     volumes:
       - ./apps/backend:/app              # code monté : modifications prises en compte à chaud
+      - documents:/data/documents        # SA-42 : documents officiels, conservés entre les redémarrages
     depends_on:
       db:
         condition: service_healthy
@@ -63,3 +65,4 @@ services:
 
 volumes:
   pgdata:
+  documents:

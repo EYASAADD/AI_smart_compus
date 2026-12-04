@@ -1,0 +1,136 @@
+{
+  "_role": "Grille officielle des frais IIT (SA-12), chargée dans la table tarifs par : docker compose exec backend python import_tarifs.py",
+  "_source": "Transcrite le 2026-12-04 depuis « FRAIS DE SCOLARITE 2026-2027.pdf » (fiches DC-RF-01), document fourni par l'établissement.",
+  "_format": "annees : une ligne par année d'études, [montant total, frais d'inscription, frais de scolarité]. Le script vérifie total = inscription + scolarité.",
+  "_devise_nationale": "Les fiches nationales n'indiquent pas la devise ; TND d'après le site (ex. « Frais national 667DT/9 mois* »). Les fiches étrangers indiquent « EN EUROS ».",
+  "annee_universitaire": "2026-2027",
+  "etablissement": "IIT",
+  "document": "Frais de scolarité 2026-2027 (toutes les formations de l'IIT)",
+  "grilles": [
+    {
+      "reference": "DC-RF-01 v01 du 01/07/2026 (Génie Civil)", "public": "NATIONAL", "devise": "TND", "langue": null, "profil": "STANDARD",
+      "formations": ["Cycle Ingénieur Génie Civil"],
+      "annees": [[5800, 800, 5000], [6090, 800, 5290], [6394.5, 800, 5594.5]]
+    },
+    {
+      "reference": "DC-RF-01 v01 du 01/07/2026 (Génie Industriel, Génie des Procédés, Génie Mécanique)", "public": "NATIONAL", "devise": "TND", "langue": null, "profil": "STANDARD",
+      "formations": ["Cycle Ingénieur Génie Industriel", "Ingénieur Génie des Procédés", "Cycle Ingénieur Génie Mécanique"],
+      "annees": [[6300, 800, 5500], [6615, 800, 5815], [6945.75, 800, 6145.75]]
+    },
+    {
+      "reference": "DC-RF-01 v03 du 28/06/2024 (Génie Informatique - FR)", "public": "NATIONAL", "devise": "TND", "langue": "FR", "profil": "STANDARD",
+      "formations": ["Cycle Ingénieur Génie Informatique"],
+      "annees": [[7800, 800, 7000], [8190, 800, 7390], [8599.5, 800, 7799.5]]
+    },
+    {
+      "reference": "DC-RF-01 v02 du 03/02/2023 (Génie Informatique - FR, diplômés Licence/Préparatoire NAU 2025-2026)", "public": "NATIONAL", "devise": "TND", "langue": "FR", "profil": "DIPLOME_NAU",
+      "formations": ["Cycle Ingénieur Génie Informatique"],
+      "annees": [[6800, 800, 6000], [8190, 800, 7390], [8599.5, 800, 7799.5]]
+    },
+    {
+      "reference": "DC-RF-01 v01 du 01/06/2026 (Génie Informatique - ANG)", "public": "NATIONAL", "devise": "TND", "langue": "ANG", "profil": "STANDARD",
+      "formations": ["Cycle Ingénieur Génie Informatique"],
+      "annees": [[9300, 800, 8500], [9765, 800, 8965], [10253.25, 800, 9453.25]]
+    },
+    {
+      "reference": "DC-RF-01 v03 du 28/06/2024 (Génie Informatique - ANG, diplômés Licence/Préparatoire NAU 2025-2026)", "public": "NATIONAL", "devise": "TND", "langue": "ANG", "profil": "DIPLOME_NAU",
+      "formations": ["Cycle Ingénieur Génie Informatique"],
+      "annees": [[8300, 800, 7500], [9765, 800, 8965], [10253.25, 800, 9453.25]]
+    },
+    {
+      "reference": "DC-RF-01 v02 du 03/02/2023 (Génie Industriel, diplômés Licence/Préparatoire NAU 2025-2026)", "public": "NATIONAL", "devise": "TND", "langue": null, "profil": "DIPLOME_NAU",
+      "formations": ["Cycle Ingénieur Génie Industriel"],
+      "annees": [[5300, 800, 4500], [6615, 800, 5815], [6945.75, 800, 6145.75]]
+    },
+    {
+      "reference": "DC-RF-01 v02 du 03/02/2023 (Cycle Préparatoire)", "public": "NATIONAL", "devise": "TND", "langue": null, "profil": "STANDARD",
+      "formations": ["Cycle Préparatoire"],
+      "annees": [[5800, 800, 5000], [6090, 800, 5290]]
+    },
+    {
+      "reference": "DC-RF-01 v02 du 03/02/2023 (Cycle d'Architecture)", "public": "NATIONAL", "devise": "TND", "langue": null, "profil": "STANDARD",
+      "formations": ["Architecture (International School of Architecture)"],
+      "annees": [[7800, 800, 7000], [8190, 800, 7390], [8599.5, 800, 7799.5], [9029.475, 800, 8229.475], [9029.475, 800, 8229.475], [9029.475, 800, 8229.475]]
+    },
+    {
+      "reference": "DC-RF-01 v04 du 05/08/2026 (Licences Technologiques - FR)", "public": "NATIONAL", "devise": "TND", "langue": "FR", "profil": "STANDARD",
+      "formations": ["Licence en Systèmes Électriques Intelligents & Énergies Renouvelables (SEIER)", "Licence en Mécatronique & Systèmes Intelligents"],
+      "annees": [[5900, 800, 5100], [6195, 800, 5395], [6504.75, 800, 5704.75]]
+    },
+    {
+      "reference": "DC-RF-01 v04 du 05/08/2026 (Licences Technologiques - ANG)", "public": "NATIONAL", "devise": "TND", "langue": "ANG", "profil": "STANDARD",
+      "formations": ["Licence en Systèmes Électriques Intelligents & Énergies Renouvelables (SEIER)", "Licence en Mécatronique & Systèmes Intelligents"],
+      "annees": [[7900, 800, 7100], [8295, 800, 7495], [8709.75, 800, 7909.75]]
+    },
+    {
+      "reference": "DC-RF-01 v04 du 05/08/2026 (Licences en Informatique - FR)", "public": "NATIONAL", "devise": "TND", "langue": "FR", "profil": "STANDARD",
+      "formations": [
+        "Licence en informatique : Réseaux et Cybersécurité",
+        "Licence en informatique : Systèmes Embarqués et Internet des Objets (IoT)",
+        "Licence en informatique : Big Data et Analyse de données",
+        "Licence en informatique : Génie Logiciel & Systèmes Intelligents"
+      ],
+      "annees": [[6800, 800, 6000], [7140, 800, 6340], [7497, 800, 6697]]
+    },
+    {
+      "reference": "DC-RF-01 v04 du 05/08/2026 (Licence en Informatique - ANG)", "public": "NATIONAL", "devise": "TND", "langue": "ANG", "profil": "STANDARD",
+      "formations": [
+        "Licence en informatique : Réseaux et Cybersécurité",
+        "Licence en informatique : Systèmes Embarqués et Internet des Objets (IoT)",
+        "Licence en informatique : Big Data et Analyse de données",
+        "Licence en informatique : Génie Logiciel & Systèmes Intelligents"
+      ],
+      "annees": [[8800, 800, 8000], [9240, 800, 8440], [9702, 800, 8902]]
+    },
+    {
+      "reference": "DC-RF-01 v01 du 01/07/2026 (étudiants étrangers, Cycle d'ingénieur FR)", "public": "ETRANGER", "devise": "EUR", "langue": "FR", "profil": "STANDARD",
+      "formations": ["Cycle Ingénieur Génie Civil", "Cycle Ingénieur Génie Mécanique", "Cycle Ingénieur Génie Informatique", "Cycle Ingénieur Génie Industriel", "Ingénieur Génie des Procédés"],
+      "annees": [[2900, 800, 2100], [3045, 800, 2245], [3197.25, 800, 2397.25]]
+    },
+    {
+      "reference": "DC-RF-01 v01 du 01/07/2026 (étudiants étrangers, Cycle d'ingénieur informatique ANG)", "public": "ETRANGER", "devise": "EUR", "langue": "ANG", "profil": "STANDARD",
+      "formations": ["Cycle Ingénieur Génie Informatique"],
+      "annees": [[3100, 800, 2300], [3255, 800, 2455], [3417.75, 800, 2617.75]]
+    },
+    {
+      "reference": "DC-RF-01 v01 du 01/07/2026 (étudiants étrangers, Cycle Préparatoire)", "public": "ETRANGER", "devise": "EUR", "langue": null, "profil": "STANDARD",
+      "formations": ["Cycle Préparatoire"],
+      "annees": [[2900, 800, 2100], [3045, 800, 2245]]
+    },
+    {
+      "reference": "DC-RF-01 v02 du 03/02/2023 (étudiants étrangers, Cycle Architecture)", "public": "ETRANGER", "devise": "EUR", "langue": null, "profil": "STANDARD",
+      "formations": ["Architecture (International School of Architecture)"],
+      "annees": [[3300, 800, 2500], [3465, 800, 2665], [3638, 800, 2838], [3819.9, 800, 3019.9], [3819.9, 800, 3019.9], [3819.9, 800, 3019.9]]
+    },
+    {
+      "reference": "DC-RF-01 v03 du 28/06/2024 (étudiants étrangers, Licence informatique Anglophone)", "public": "ETRANGER", "devise": "EUR", "langue": "ANG", "profil": "STANDARD",
+      "formations": [
+        "Licence en informatique : Réseaux et Cybersécurité",
+        "Licence en informatique : Systèmes Embarqués et Internet des Objets (IoT)",
+        "Licence en informatique : Big Data et Analyse de données",
+        "Licence en informatique : Génie Logiciel & Systèmes Intelligents"
+      ],
+      "annees": [[2700, 800, 1900], [2835, 800, 2035], [2976.75, 800, 2176.75]]
+    },
+    {
+      "reference": "DC-RF-01 v03 du 28/06/2024 (étudiants étrangers, Licence informatique Francophone)", "public": "ETRANGER", "devise": "EUR", "langue": "FR", "profil": "STANDARD",
+      "formations": [
+        "Licence en informatique : Réseaux et Cybersécurité",
+        "Licence en informatique : Systèmes Embarqués et Internet des Objets (IoT)",
+        "Licence en informatique : Big Data et Analyse de données",
+        "Licence en informatique : Génie Logiciel & Systèmes Intelligents"
+      ],
+      "annees": [[2500, 800, 1700], [2625, 800, 1825], [2756.25, 800, 1956.25]]
+    }
+  ],
+  "non_repris": [
+    {
+      "fiche": "DC-RF-01 v03 du 28/06/2024, étudiants étrangers, « Licence industriel » Anglophone (2500 / 2625 / 2756,250 €) et Francophone (2300 / 2415 / 2535,750 €)",
+      "raison": "On ne sait pas à quelles licences du catalogue s'applique « Licence industriel » (SEIER et Mécatronique ? ancienne Licence en Management des Systèmes Industriels ?). À confirmer par le service financier."
+    },
+    {
+      "fiche": "Mastère Industries 4.0",
+      "raison": "Absent de la grille."
+    }
+  ]
+}

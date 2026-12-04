@@ -5,7 +5,7 @@ from app.config import settings
 from app.database import SessionLocal, init_db
 from app.errors import register_error_handlers
 from app.models import models  # noqa: F401
-from app.routers import applications, auth, conversations, formations, interviews, users
+from app.routers import applications, auth, conversations, documents, formations, interviews, users
 from app.routers.conversations import purger_conversations_expirees
 
 init_db()
@@ -32,6 +32,7 @@ app.include_router(applications.router)
 app.include_router(interviews.router)
 app.include_router(conversations.router)
 app.include_router(users.router)
+app.include_router(documents.router)
 
 
 @app.get("/health")

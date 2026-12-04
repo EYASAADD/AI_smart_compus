@@ -57,7 +57,10 @@ def conditions_formation(formation_id: int, db: Session = Depends(get_db)):
 @router.get("/{formation_id}/tarifs", response_model=list[TarifOut])
 def tarifs_formation(formation_id: int, db: Session = Depends(get_db)):
     get_formation_or_404(formation_id, db)
-    return db.scalars(select(Tarif).where(Tarif.formation_id == formation_id).order_by(Tarif.id)).all()
+    requete = select(Tarif).where(Tarif.formation_id == formation_id)
+    return db.scalars(
+        requete.order_by(Tarif.annee_universitaire, Tarif.public, Tarif.langue, Tarif.profil, Tarif.annee_etude, Tarif.id)
+    ).all()
 
 
 @router.put("/{formation_id}", response_model=FormationOut)
