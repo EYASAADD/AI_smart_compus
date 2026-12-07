@@ -18,6 +18,13 @@ class Settings(BaseSettings):
     DOCUMENTS_DIR: str = "/data/documents"
     DOCUMENTS_TAILLE_MAX_MO: int = 20
 
+    # SA-45 : modèle d'embedding (local, sentence-transformers). Doit produire EMBEDDING_DIM (1024) dimensions.
+    # Le changer = réindexer tout le corpus (python indexer.py --forcer). Choix à confirmer avec SA-30.
+    EMBEDDING_MODELE: str = "BAAI/bge-m3"
+    EMBEDDING_PREFIXE_PASSAGE: str = ""  # ex. "passage: " pour multilingual-e5
+    EMBEDDING_PREFIXE_QUESTION: str = ""  # ex. "query: " pour multilingual-e5
+    EMBEDDING_LOT: int = 16  # morceaux vectorisés à la fois
+
     model_config = SettingsConfigDict(env_file=".env")
 
 

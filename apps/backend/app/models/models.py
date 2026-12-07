@@ -63,6 +63,9 @@ TYPES_DOCUMENT = (
 )
 STATUTS_DOCUMENT = ("BROUILLON", "PUBLIE", "ARCHIVE")  # seuls les documents PUBLIE vont dans le RAG
 STATUTS_INDEXATION = ("EN_ATTENTE", "INDEXE", "ERREUR")  # suivi du traitement RAG (SA-44 à SA-50)
+# SA-45 : thème d'un morceau indexé, pour filtrer la recherche. Un morceau de document reprend son
+# type_document ; un morceau de page web reçoit la catégorie de son URL (data/rag_sources.json).
+CATEGORIES_CHUNK = TYPES_DOCUMENT + ("FORMATION", "PRESENTATION", "VIE_ETUDIANTE")
 
 # Taille des vecteurs : doit correspondre au modèle d'embedding retenu pour le RAG.
 # 1024 = bge-m3, multilingual-e5-large, voyage-3.5... Changer cette valeur = nouvelle migration.
@@ -339,6 +342,7 @@ class Chunk(Base):
     __tablename__ = "chunks"
     __table_args__ = (
         CheckConstraint("(page_id IS NULL) <> (document_id IS NULL)", name="ck_chunks_une_seule_origine"),
+        CheckConstraint(valeurs_autorisees("categorie", CATEGORIES_CHUNK), name="ck_chunks_categorie"),
         UniqueConstraint("page_id", "ordre", name="uq_chunks_page_ordre"),
         UniqueConstraint("document_id", "ordre", name="uq_chunks_document_ordre"),
         Index(
@@ -355,7 +359,8 @@ class Chunk(Base):
         ForeignKey("documents.id", ondelete="CASCADE"), nullable=True, index=True
     )
     ordre: Mapped[int] = mapped_column(Integer)  # position du morceau dans la page ou le document
-    contenu: Mapped[str] = mapped_column(Text)
+    categorie: Mapped[str] = mapped_column(String, default="AUTRE", server_default="AUTRE", index=True)  # SA-45
+    contenu: Mapped[str] = mapped_column(Text)  # en-tête de contexte + texte : c'est ce qui est vectorisé
     nb_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM), nullable=True)
     date_creation: Mapped[datetime] = mapped_column(DateTime, default=now)

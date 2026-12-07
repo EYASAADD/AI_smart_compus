@@ -35,6 +35,8 @@ docker compose up --build -d      # PostgreSQL 16 + pgvector, API FastAPI, front
 docker compose exec backend python import_catalogue.py   # charge le catalogue officiel IIT (une fois)
 docker compose exec backend python import_documents.py   # documents officiels IIT (site + data/documents_fournis/)
 docker compose exec backend python import_tarifs.py      # grille officielle des frais 2026-2027 (table tarifs)
+docker compose exec backend python extraire_textes.py    # texte des documents publiés + pages de iit.tn (relançable)
+docker compose exec backend python indexer.py            # SA-45 : morceaux + vecteurs (1er lancement : télécharge bge-m3, ~4 Go)
 ```
 
 | Service | URL |
@@ -82,18 +84,20 @@ Backlog « Project Supervision » du professeur.
 | SA-12 Tables du catalogue | ✅ | `formations`, `conditions`, `tarifs` |
 | SA-13 Tables utilisateurs et candidatures | ✅ | `users`, `profils_candidats`, `applications`… |
 | SA-14 Tables documents et synchronisation (RAG) | ✅ structure | `sources_web`, `pages_web`, `chunks`, `synchronisations` |
-| SA-16 / SA-17 PostgreSQL, tables, relations, migrations | ✅ | PostgreSQL 16 + pgvector, Alembic 0001 → 0007 |
+| SA-16 / SA-17 PostgreSQL, tables, relations, migrations | ✅ | PostgreSQL 16 + pgvector, Alembic 0001 → 0008 |
 | SA-18 Données de démonstration | ✅ | `seed.py` (comptes) + `import_catalogue.py` (catalogue IIT officiel) |
 | SA-20 / SA-21 API formations, conditions, tarifs | ✅ | `app/routers/formations.py` |
 | SA-25 Sessions visiteurs (expiration, limite de messages) | ✅ | `app/routers/conversations.py` |
 | SA-26 Mémoire temporaire (historique transmis à l'assistant) | ✅ | `app/assistant.py` |
 | SA-29 Rattacher la conversation d'un visiteur à son compte | ✅ | `POST /conversations/{id}/rattacher` |
-| SA-22 Vérifier les API | ◐ 19 tests, base de test pas encore séparée | `apps/backend/tests` |
+| SA-22 Vérifier les API | ◐ 26 tests, base de test pas encore séparée | `apps/backend/tests` |
 | SA-3 / SA-4 Acteurs, processus, architecture | ◐ documentation | diagramme de classes UML à partager |
 | **SA-30, SA-32 → SA-38 Sélection et intégration du LLM** | ❌ **à faire** | `app/assistant.py` |
 | SA-41 API de gestion des documents officiels (sprint 2) | ✅ | `app/routers/documents.py` |
 | SA-42 Enregistrer les fichiers et leurs informations (sprint 2) | ✅ | table `documents`, `app/documents.py`, `import_documents.py` (15 documents IIT : 10 du site, 5 fournis) |
-| **SA-43 → SA-58 Extraction, embeddings, synchronisation, RAG, évaluation** (sprint 2) | ❌ **à faire** | voir section 8 |
+| SA-44 Extraire le texte des documents et du site (sprint 2) | ✅ | `app/rag/extraction.py`, `app/rag/textes.py`, `extraire_textes.py` (14 documents, 37 pages de iit.tn) |
+| SA-45 Découpage et embeddings (sprint 2) | ✅ | `app/rag/decoupage.py`, `app/rag/embeddings.py`, `app/rag/indexation.py`, `indexer.py` (214 morceaux, bge-m3) |
+| **SA-46 → SA-58 Base vectorielle, synchronisation, RAG, évaluation** (sprint 2) | ❌ **à faire** | voir section 8 |
 
 ---
 
@@ -131,11 +135,11 @@ navigateur ──► frontend (React 18, Vite, Tailwind)   :5173
 | `apps/backend/app/models/models.py` | Les 15 tables (source de vérité de la structure) |
 | `apps/backend/app/routers/` | Routes : auth, formations, applications, interviews, conversations, users |
 | `apps/backend/app/assistant.py` | **Point d'insertion du RAG + LLM** |
-| `apps/backend/migrations/versions/` | Migrations Alembic 0001 → 0007 |
+| `apps/backend/migrations/versions/` | Migrations Alembic 0001 → 0008 |
 | `apps/backend/data/catalogue_officiel.json` | Catalogue IIT officiel (chargé par `import_catalogue.py`) |
 | `apps/backend/data/documents_officiels.json` | Documents officiels IIT retenus, archivés et écartés (chargés par `import_documents.py`) |
 | `apps/backend/data/tarifs_officiels.json` | Grille des frais IIT 2026-2027 transcrite (chargée par `import_tarifs.py`) |
-| `apps/backend/data/rag_sources.json` | Sources du RAG, pages exclues, informations réservées au LLM |
+| `apps/backend/data/rag_sources.json` | Sources du RAG, pages exclues, catégories des pages (SA-45), informations réservées au LLM |
 | `apps/backend/tests/` | Tests d'intégration (pytest) |
 | `apps/frontend/src/services/` | Appels à l'API (`formations.ts`, `conversations.ts`, `auth.ts`…) |
 | `apps/frontend/src/components/AssistantOrb.tsx` | Le chatbot (bulle en bas à droite) |
@@ -169,6 +173,7 @@ PostgreSQL refuse toute autre valeur.
 | 0005 | `formations.modalite` |
 | 0006 | SA-41 / SA-42 : table `documents`, `chunks.document_id` |
 | 0007 | SA-12 : grille des frais (`tarifs` : montants à 3 décimales, année, public, langue, profil, source) |
+| 0008 | SA-45 : `chunks.categorie` (thème du morceau, pour filtrer la recherche) |
 
 **Modifier la structure :**
 ```bash
@@ -234,7 +239,7 @@ de démonstration du navigateur (voir [Points connus](#9-points-connus-à-traite
 ## 7. Tests
 
 ```bash
-docker compose exec backend pytest -q tests          # 19 tests
+docker compose exec backend pytest -q tests          # 26 tests
 docker compose exec frontend npx tsc -b --noEmit     # vérification TypeScript
 ```
 ⚠️ Les tests écrivent dans la base de développement (comptes `candidat.xxxx@test.tn`, `visiteur.xxxx@test.tn`).
@@ -269,18 +274,42 @@ utilise l'historique pour garder le sujet de la conversation.
   plans d'études des 4 licences en informatique). Les fichiers fournis sont internes : ils sont dans
   `apps/backend/data/documents_fournis/`, **exclus de Git** ; les demander au responsable du projet.
   Venant du site : critères d'admission, règlement intérieur, 6 plans d'études, politique qualité, mobilité
-  internationale. Tous sont en `statut_indexation = EN_ATTENTE` (à indexer, SA-44 à SA-46). Les plans d'études Génie Industriel, Mécanique et Procédés contiennent
-  surtout des images : vérifier l'extraction du texte (prévoir l'OCR si besoin).
+  internationale.
+- **Texte extrait (SA-44)** : `extraire_textes.py` remplit `documents.contenu_texte` (14 documents publiés,
+  ~173 000 caractères, aucun PDF scanné : pas d'OCR nécessaire) et `pages_web` (37 pages liées depuis l'accueil
+  de https://iit.tn, sauf `/mastere/`). ISB ignoré tant que `"actif": false` dans `rag_sources.json`.
+  Nettoyage : en-têtes / pieds de page répétés retirés, `[Page N]` dans les PDF, menu et pied de page des
+  pages web retirés, **coordonnées bancaires (RIB, IBAN, SWIFT) masquées**. Relançable : un texte inchangé n'est
+  pas réécrit ; un texte modifié perd ses `chunks` et repasse `EN_ATTENTE` (à réindexer avec `indexer.py`).
+  6 pages ont peu ou pas de texte (liens, images) : ignorées au découpage.
+- **Morceaux et vecteurs (SA-45)** : `indexer.py` découpe les textes publiés et remplit `chunks` : 214 morceaux
+  (146 issus de 14 documents, 68 issus de 31 pages ; 6 pages trop courtes ignorées), ~300 tokens en moyenne.
+  Découpage : par page de PDF (les tableaux ne sont pas coupés entre deux pages), puis paragraphes et phrases,
+  ~1500 caractères par morceau avec 200 caractères de recouvrement. Chaque morceau commence par un en-tête
+  `[IIT · Frais · titre · page 4]`, vectorisé avec le texte. **`chunks.categorie`** : le `type_document` pour un
+  document, la catégorie de l'URL (`categories_pages` dans `rag_sources.json`) pour une page ; une page non
+  classée est signalée par `indexer.py`. Modèle : **BAAI/bge-m3** (1024 dimensions, multilingue, local sur CPU,
+  sans clé d'API), réglable dans `app/config.py` (`EMBEDDING_MODELE`) ; téléchargé une seule fois dans le volume
+  Docker `modeles_ia`. Changer de modèle = `python indexer.py --forcer`. Relançable : seuls les textes modifiés
+  (SA-44 supprime leurs morceaux) sont retraités ; les morceaux d'un document archivé ou d'une page supprimée
+  sont retirés ; un document en erreur d'extraction garde ses anciens morceaux.
+  **Premier lancement** : le modèle est téléchargé (~4,3 Go : la version récente de `transformers` refuse l'ancien
+  format `pytorch_model.bin` et récupère aussi la version *safetensors*) ; compter environ 1 h avec une connexion
+  lente, puis ~2 min pour vectoriser le corpus. Ensuite le modèle se charge en quelques secondes.
+  Contrôle fait le 2026-12-07 (recherche cosinus) : frais de la licence informatique → grille des frais page 4 ;
+  conditions d'admission (en français **et en arabe**) → critères d'admission ; bourses → page Bourses ;
+  absences → règlement intérieur. **L'Arabizi ne marche pas encore** (« chhal el frais mta3 génie civil » ne
+  remonte pas les frais) : normalisation à prévoir (epic E2).
 
 ### Ordre conseillé (backlog sprint 2)
-1. **SA-30 — choisir le LLM et le modèle d'embedding.** La colonne attend des vecteurs de **1024**
-   dimensions (ex. bge-m3, multilingual-e5-large, adaptés au français). Autre taille = nouvelle migration.
+1. **SA-30 — choisir le LLM** (et confirmer le modèle d'embedding : bge-m3 est en place, voir SA-45).
+   La colonne attend des vecteurs de **1024** dimensions. Autre taille = nouvelle migration.
    Ne jamais committer de clé d'API : la mettre dans `.env` et l'ajouter à `app/config.py` et à `.env.example`.
-2. **SA-44 — collecter et extraire le texte** des pages de https://iit.tn (sauf `/mastere/`) → `pages_web`
-   (`contenu_texte`, `hash_contenu` SHA-256, `url_source` des formations déjà en base), et des documents
-   `PUBLIE` → `documents.contenu_texte`.
-3. **SA-45 / SA-46 — découper et vectoriser** → `chunks` (`ordre`, `contenu`, `embedding`).
-4. **SA-53 — recherche** : les k morceaux les plus proches (`embedding <=> :vecteur_question`, distance cosinus).
+2. ~~SA-44 — extraire le texte~~ : fait (voir ci-dessus).
+3. ~~SA-45 — découper et vectoriser~~ : fait (voir ci-dessus). **SA-46** — base vectorielle.
+4. **SA-53 — recherche** : les k morceaux les plus proches (`embedding <=> :vecteur_question`, distance cosinus),
+   vecteur de la question par `encodeur_par_defaut().question(texte)` (même modèle que les morceaux) ;
+   filtre facultatif sur `chunks.categorie`.
 5. **SA-54 / SA-55 — réponse avec sources** : envoyer au LLM la question, l'historique et les passages,
    et citer les URL des pages utilisées.
 6. **SA-48 → SA-50 — synchronisation** : comparer les hash, ne retraiter que les pages modifiées,
@@ -311,6 +340,9 @@ utilise l'historique pour garder le sujet de la conversation.
 | Frais IIT | Grille officielle 2026-2027 chargée dans `tarifs` (121 lignes) et enregistrée comme document `FRAIS`. Exemple : Licence informatique, 1ère année, national francophone = 6800 DT (800 d'inscription + 6000 de scolarité). La grille prévoit 9 tranches mensuelles (15/09 → avant les examens du S2) ; l'équipe indique 10 mois (septembre → juin) : **à confirmer avec le service financier** avant de faire calculer une mensualité par l'assistant. Non repris : « Licence industriel » (étrangers, formations concernées inconnues), Mastère (absent). À signaler à l'IIT : RIB différent entre le site (25 007…) et la grille (25 022… / 25 050…), tranche mal saisie (« 11227,500 », ingénieur informatique ANG, étrangers), dates Génie Civil restées en 2025-2026. **L'assistant ne doit pas donner de coordonnées bancaires** : renvoyer vers le service financier. |
 | Documents IIT | Le « Guide des étudiants » lié sur le site est un lien cassé (HTTP 404). Pas de calendrier universitaire publié. |
 | Interface documents | Les API de SA-41 existent, mais pas encore d'écran dans l'espace « Service admissions » : utiliser Swagger (`/docs`). |
+| Page Contact (RAG) | L'adresse et le téléphone de l'IIT sont retirés à l'extraction (SA-44) car répétés dans le pied de toutes les pages : la page `/contact-3/` est presque vide et l'assistant ne peut pas donner les coordonnées. À corriger dans SA-44 (garder le pied de page une fois). |
+| Recherche (SA-53) | Le « Passeport des études » (mobilité internationale) fait 56 morceaux sur 214 et remonte parfois hors sujet : prévoir un seuil de similarité et le filtre `chunks.categorie`. |
+| Arabizi | Les questions en Arabizi ne retrouvent pas encore les bons passages : normalisation à faire avant la recherche (epic E2). |
 
 **À ne jamais publier :** `.env`, clés d'API, bases `*.db`, dossiers `.venv*` (tous exclus par le `.gitignore`).
 

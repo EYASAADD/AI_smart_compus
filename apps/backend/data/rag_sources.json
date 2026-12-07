@@ -1,8 +1,21 @@
 {
-  "_role": "Configuration des sources du RAG (sprint 2 : SA-44 à SA-50). Lue par le futur robot d'ingestion.",
+  "_role": "Configuration des sources du RAG (sprint 2). Lue par extraire_textes.py (SA-44) : pour chaque source active, les pages liées depuis l'accueil (menu officiel) sont collectées, sauf les pages exclues.",
   "sources": [
-    {"etablissement": "IIT", "nom": "Site officiel IIT", "url_base": "https://iit.tn/", "robots_txt": "tout autorisé (vérifié le 2026-12-03)"},
-    {"etablissement": "ISB", "nom": "Site officiel ISB", "url_base": "https://isb.tn/", "robots_txt": "non vérifié : site indisponible (HTTP 503) le 2026-12-03"}
+    {
+      "etablissement": "IIT",
+      "nom": "Site officiel IIT",
+      "url_base": "https://iit.tn/",
+      "robots_txt": "tout autorisé (vérifié le 2026-12-03)",
+      "actif": true
+    },
+    {
+      "etablissement": "ISB",
+      "nom": "Site officiel ISB",
+      "url_base": "https://isb.tn/",
+      "robots_txt": "non vérifié : site indisponible (HTTP 503) le 2026-12-03",
+      "actif": false,
+      "raison_inactif": "site indisponible (HTTP 503) depuis le 2026-12-03 : on commence par l'IIT"
+    }
   ],
   "pages_exclues": [
     {
@@ -12,10 +25,50 @@
     }
   ],
   "informations_reservees_au_llm": [
-    "durée", "modalité", "conditions d'admission", "pièces à fournir", "frais",
-    "programme", "débouchés", "présentation des établissements"
+    "durée",
+    "modalité",
+    "conditions d'admission",
+    "pièces à fournir",
+    "frais",
+    "programme",
+    "débouchés",
+    "présentation des établissements"
   ],
   "notes": [
     "Génie des Télécommunications est cité sur https://iit.tn/filieres-ingenieur/ mais n'existe pas dans le plan d'études : l'assistant ne doit pas le proposer."
-  ]
+  ],
+  "regle_de_collecte": "Seules les pages liées depuis la page d'accueil (menu du site) sont collectées : les anciennes versions encore en ligne mais retirées du menu (anciennes filières, « acceuil », « page d'exemple »...) sont ainsi écartées. Relevé du 2026-12-04 : 37 pages dans le menu de iit.tn.",
+  "categories_pages": {
+    "_role": "SA-45 : catégorie des morceaux venant des pages web (chunks.categorie), pour filtrer la recherche. Une URL exacte l'emporte, sinon le plus long préfixe terminé par « * » ; une page non classée est classée AUTRE et signalée par indexer.py. Les documents officiels gardent leur type_document.",
+    "https://iit.tn/": "PRESENTATION",
+    "https://iit.tn/a-propos/*": "PRESENTATION",
+    "https://iit.tn/a-propos/accreditations/": "QUALITE",
+    "https://iit.tn/a-propos/politique-qualite/": "QUALITE",
+    "https://iit.tn/groupe-nau/": "PRESENTATION",
+    "https://iit.tn/campus/": "PRESENTATION",
+    "https://iit.tn/recherche/": "PRESENTATION",
+    "https://iit.tn/contact-3/": "PRESENTATION",
+    "https://iit.tn/international-iit/": "INTERNATIONAL",
+    "https://iit.tn/formation/": "FORMATION",
+    "https://iit.tn/formation-continue/": "FORMATION",
+    "https://iit.tn/prepa/": "FORMATION",
+    "https://iit.tn/licences/": "FORMATION",
+    "https://iit.tn/filieres-ingenieur/*": "FORMATION",
+    "https://iit.tn/genie-des-procedes/": "FORMATION",
+    "https://iit.tn/architecture-2/": "FORMATION",
+    "https://iit.tn/big-data-et-analyse-de-donnees/": "FORMATION",
+    "https://iit.tn/genie-logiciel-systemes-intelligents/": "FORMATION",
+    "https://iit.tn/reseaux-et-cybersecurite/": "FORMATION",
+    "https://iit.tn/systemes-embarques-internet-des-objets-iot/": "FORMATION",
+    "https://iit.tn/licence-en-mecatronique-systemes-intelligents/": "FORMATION",
+    "https://iit.tn/licence-en-systemes-electriques-intelligents-energies-renouvelables/": "FORMATION",
+    "https://iit.tn/test/*": "ADMISSION",
+    "https://iit.tn/test/procedure-et-frais-dinscription/": "FRAIS",
+    "https://iit.tn/test/bourse/": "FRAIS",
+    "https://iit.tn/test/guide-etudiants-reglement-interieur/": "REGLEMENT",
+    "https://iit.tn/vie-estudiantine-2/": "VIE_ETUDIANTE",
+    "https://iit.tn/cellule-decoute/": "VIE_ETUDIANTE",
+    "https://iit.tn/stage/": "VIE_ETUDIANTE",
+    "https://iit.tn/alumni/": "VIE_ETUDIANTE"
+  }
 }

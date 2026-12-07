@@ -32,11 +32,13 @@ services:
       CORS_ORIGINS: http://localhost:5173
       WATCHFILES_FORCE_POLLING: "true"   # rechargement auto fiable sur /mnt/c (WSL)
       DOCUMENTS_DIR: /data/documents     # SA-42 : fichiers des documents officiels
+      HF_HOME: /data/modeles             # SA-45 : modèle d'embedding téléchargé une seule fois
     ports:
       - "8000:8000"
     volumes:
       - ./apps/backend:/app              # code monté : modifications prises en compte à chaud
       - documents:/data/documents        # SA-42 : documents officiels, conservés entre les redémarrages
+      - modeles_ia:/data/modeles         # SA-45 : modèle d'embedding (~2,3 Go), conservé entre les redémarrages
     depends_on:
       db:
         condition: service_healthy
@@ -66,3 +68,4 @@ services:
 volumes:
   pgdata:
   documents:
+  modeles_ia:
