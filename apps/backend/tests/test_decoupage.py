@@ -106,8 +106,8 @@ def test_indexation_documents_et_pages():
         db.add_all([publie, archive, en_erreur, source, page, vide])
         db.commit()
         ids = [publie.id, archive.id, en_erreur.id]
-        db.add(Chunk(document_id=archive.id, ordre=0, contenu="périmé"))
-        db.add(Chunk(document_id=en_erreur.id, ordre=0, contenu="ancien texte"))
+        db.add(Chunk(document_id=archive.id, etablissement="IIT", ordre=0, contenu="périmé"))
+        db.add(Chunk(document_id=en_erreur.id, etablissement="IIT", ordre=0, contenu="ancien texte"))
         db.commit()
         try:
             assert retirer_morceaux_perimes(db) >= 1  # le document archivé n'est plus utilisé
@@ -118,6 +118,7 @@ def test_indexation_documents_et_pages():
             morceaux = db.query(Chunk).filter(Chunk.document_id == publie.id).order_by(Chunk.ordre).all()
             assert len(morceaux) >= 2 and [m.ordre for m in morceaux] == list(range(len(morceaux)))
             assert all(m.categorie == "FRAIS" and len(m.embedding) == EMBEDDING_DIM and m.nb_tokens for m in morceaux)
+            assert all(m.etablissement == "IIT" and m.page_debut is None for m in morceaux)  # SA-46
             assert morceaux[0].contenu.startswith("[IIT · Frais · Test SA-45 PUBLIE]")
             db.refresh(publie)
             db.refresh(en_erreur)

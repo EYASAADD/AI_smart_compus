@@ -8,7 +8,8 @@ SA-44 supprime les morceaux d'un texte modifié : relancer l'indexation ne retra
 Avec forcer=True, tout est réindexé (changement de modèle d'embedding ou des règles de découpage).
 
 Chaque document ou page est traité dans sa propre transaction : jamais de morceaux à moitié écrits.
-Les morceaux qui ne doivent plus servir (document non publié, page supprimée) sont retirés.
+Les morceaux qui ne doivent plus servir (document non publié, page supprimée ou exclue) sont retirés.
+SA-46 : chaque morceau porte aussi son établissement et ses pages, pour filtrer et citer la source.
 """
 from sqlalchemy import delete, exists, select
 from sqlalchemy.orm import Session
@@ -36,15 +37,23 @@ def lire_categories_pages() -> dict[str, str]:
     return categories
 
 
+def lire_pages_exclues() -> set[str]:
+    """Pages écartées du RAG par décision d'équipe (data/rag_sources.json, « pages_exclues »)."""
+    return {p["url"] for p in lire_config().get("pages_exclues", [])}
+
+
 # --------------------------------------------------------------------------- écriture des morceaux
-def _ecrire(db: Session, encodeur: Encodeur, origine: dict, categorie: str, morceaux) -> int:
+def _ecrire(db: Session, encodeur: Encodeur, origine: dict, etablissement: str, categorie: str, morceaux) -> int:
     vecteurs = encodeur.passages([m.contenu for m in morceaux]) if morceaux else []
     for ordre, (morceau, vecteur) in enumerate(zip(morceaux, vecteurs, strict=True)):
         db.add(
             Chunk(
                 **origine,
                 ordre=ordre,
+                etablissement=etablissement,
                 categorie=categorie,
+                page_debut=morceau.pages[0] if morceau.pages else None,
+                page_fin=morceau.pages[-1] if morceau.pages else None,
                 contenu=morceau.contenu,
                 nb_tokens=encodeur.nb_tokens(morceau.contenu),
                 embedding=vecteur,
@@ -58,7 +67,9 @@ def indexer_document(db: Session, document: Document, encodeur: Encodeur) -> int
     try:
         db.execute(delete(Chunk).where(Chunk.document_id == document.id))
         morceaux = decouper(document.contenu_texte, document.etablissement, document.type_document, document.titre)
-        nombre = _ecrire(db, encodeur, {"document_id": document.id}, document.type_document, morceaux)
+        nombre = _ecrire(
+            db, encodeur, {"document_id": document.id}, document.etablissement, document.type_document, morceaux
+        )
         document.statut_indexation = "INDEXE"
         db.commit()
         return nombre
@@ -71,7 +82,7 @@ def indexer_page(db: Session, page: PageWeb, categorie: str, encodeur: Encodeur)
     try:
         db.execute(delete(Chunk).where(Chunk.page_id == page.id))
         morceaux = decouper(page.contenu_texte, page.source.etablissement, categorie, page.titre)
-        nombre = _ecrire(db, encodeur, {"page_id": page.id}, categorie, morceaux)
+        nombre = _ecrire(db, encodeur, {"page_id": page.id}, page.source.etablissement, categorie, morceaux)
         db.commit()
         return nombre
     except Exception:
@@ -80,12 +91,13 @@ def indexer_page(db: Session, page: PageWeb, categorie: str, encodeur: Encodeur)
 
 
 # --------------------------------------------------------------------------- passage complet
-def retirer_morceaux_perimes(db: Session) -> int:
-    """Morceaux de documents non publiés ou de pages supprimées : l'assistant ne doit plus les utiliser."""
+def retirer_morceaux_perimes(db: Session, exclues: set[str] | None = None) -> int:
+    """Morceaux de documents non publiés, de pages supprimées ou exclues : l'assistant ne doit plus les utiliser."""
+    exclues = lire_pages_exclues() if exclues is None else exclues
     resultat = db.execute(
         delete(Chunk).where(
             Chunk.document_id.in_(select(Document.id).where(Document.statut != "PUBLIE"))
-            | Chunk.page_id.in_(select(PageWeb.id).where(PageWeb.statut == "SUPPRIMEE"))
+            | Chunk.page_id.in_(select(PageWeb.id).where((PageWeb.statut == "SUPPRIMEE") | PageWeb.url.in_(sorted(exclues))))
         )
     )
     db.commit()
@@ -120,15 +132,22 @@ def indexer_pages(
     forcer: bool = False,
     categories: dict[str, str] | None = None,
     source_id: int | None = None,
+    exclues: set[str] | None = None,
 ) -> tuple[dict[str, int], list[str]]:
     """Renvoie (bilan, URL des pages non classées dans rag_sources.json : rangées en AUTRE).
 
     source_id : limiter aux pages d'un site (tests, ou réindexation d'un seul site).
+    Les pages exclues dans rag_sources.json (ex. /mastere/) ne sont jamais indexées.
     """
     categories = lire_categories_pages() if categories is None else categories
+    exclues = lire_pages_exclues() if exclues is None else exclues
     bilan = {"pages indexées": 0, "morceaux": 0, "pages trop courtes": 0}
     non_classees: list[str] = []
-    requete = select(PageWeb).where(PageWeb.statut != "SUPPRIMEE", PageWeb.contenu_texte.is_not(None)).order_by(PageWeb.id)
+    requete = (
+        select(PageWeb)
+        .where(PageWeb.statut != "SUPPRIMEE", PageWeb.contenu_texte.is_not(None), PageWeb.url.not_in(sorted(exclues)))
+        .order_by(PageWeb.id)
+    )
     if source_id is not None:
         requete = requete.where(PageWeb.source_id == source_id)
     if not forcer:

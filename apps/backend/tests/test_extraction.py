@@ -121,7 +121,7 @@ def test_extraction_document_puis_reindexation_si_le_texte_change():
             assert document.contenu_texte == "Calendrier : rentrée le 15/09/2026"
             assert extraire_document(db, document) == "inchangé"
 
-            db.add(Chunk(document_id=document.id, ordre=0, contenu="ancien"))
+            db.add(Chunk(document_id=document.id, etablissement="IIT", ordre=0, contenu="ancien"))
             document.statut_indexation = "INDEXE"
             db.commit()
             ecrire("Calendrier : rentrée le 16/09/2026")

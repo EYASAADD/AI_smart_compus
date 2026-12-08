@@ -84,7 +84,7 @@ Backlog « Project Supervision » du professeur.
 | SA-12 Tables du catalogue | ✅ | `formations`, `conditions`, `tarifs` |
 | SA-13 Tables utilisateurs et candidatures | ✅ | `users`, `profils_candidats`, `applications`… |
 | SA-14 Tables documents et synchronisation (RAG) | ✅ structure | `sources_web`, `pages_web`, `chunks`, `synchronisations` |
-| SA-16 / SA-17 PostgreSQL, tables, relations, migrations | ✅ | PostgreSQL 16 + pgvector, Alembic 0001 → 0008 |
+| SA-16 / SA-17 PostgreSQL, tables, relations, migrations | ✅ | PostgreSQL 16 + pgvector, Alembic 0001 → 0009 |
 | SA-18 Données de démonstration | ✅ | `seed.py` (comptes) + `import_catalogue.py` (catalogue IIT officiel) |
 | SA-20 / SA-21 API formations, conditions, tarifs | ✅ | `app/routers/formations.py` |
 | SA-25 Sessions visiteurs (expiration, limite de messages) | ✅ | `app/routers/conversations.py` |
@@ -97,7 +97,8 @@ Backlog « Project Supervision » du professeur.
 | SA-42 Enregistrer les fichiers et leurs informations (sprint 2) | ✅ | table `documents`, `app/documents.py`, `import_documents.py` (15 documents IIT : 10 du site, 5 fournis) |
 | SA-44 Extraire le texte des documents et du site (sprint 2) | ✅ | `app/rag/extraction.py`, `app/rag/textes.py`, `extraire_textes.py` (14 documents, 37 pages de iit.tn) |
 | SA-45 Découpage et embeddings (sprint 2) | ✅ | `app/rag/decoupage.py`, `app/rag/embeddings.py`, `app/rag/indexation.py`, `indexer.py` (214 morceaux, bge-m3) |
-| **SA-46 → SA-58 Base vectorielle, synchronisation, RAG, évaluation** (sprint 2) | ❌ **à faire** | voir section 8 |
+| SA-46 Base vectorielle : enregistrer et rechercher les passages autorisés (sprint 2) | ✅ | `app/rag/recherche.py` (`rechercher_passages`), migration 0009, `tests/test_recherche.py` |
+| **SA-47 → SA-58 Synchronisation, RAG, évaluation** (sprint 2) | ❌ **à faire** | voir section 8 |
 
 ---
 
@@ -135,7 +136,7 @@ navigateur ──► frontend (React 18, Vite, Tailwind)   :5173
 | `apps/backend/app/models/models.py` | Les 15 tables (source de vérité de la structure) |
 | `apps/backend/app/routers/` | Routes : auth, formations, applications, interviews, conversations, users |
 | `apps/backend/app/assistant.py` | **Point d'insertion du RAG + LLM** |
-| `apps/backend/migrations/versions/` | Migrations Alembic 0001 → 0008 |
+| `apps/backend/migrations/versions/` | Migrations Alembic 0001 → 0009 |
 | `apps/backend/data/catalogue_officiel.json` | Catalogue IIT officiel (chargé par `import_catalogue.py`) |
 | `apps/backend/data/documents_officiels.json` | Documents officiels IIT retenus, archivés et écartés (chargés par `import_documents.py`) |
 | `apps/backend/data/tarifs_officiels.json` | Grille des frais IIT 2026-2027 transcrite (chargée par `import_tarifs.py`) |
@@ -174,6 +175,7 @@ PostgreSQL refuse toute autre valeur.
 | 0006 | SA-41 / SA-42 : table `documents`, `chunks.document_id` |
 | 0007 | SA-12 : grille des frais (`tarifs` : montants à 3 décimales, année, public, langue, profil, source) |
 | 0008 | SA-45 : `chunks.categorie` (thème du morceau, pour filtrer la recherche) |
+| 0009 | SA-46 : `chunks.etablissement`, `chunks.page_debut` / `page_fin` (filtrer IIT/ISB, citer la page) |
 
 **Modifier la structure :**
 ```bash
@@ -252,6 +254,8 @@ Une base de test séparée reste à faire (SA-22).
 ### Le point d'insertion
 Tout se branche dans **`apps/backend/app/assistant.py`**, fonction `generer_reponse(historique, message)`.
 Les routes, le frontend et la mémoire sont déjà prêts : il suffit de remplacer le contenu de cette fonction.
+Pour trouver les passages à donner au LLM, appeler **`rechercher_passages(question, etablissement, k)`**
+(`app/rag/recherche.py`, SA-46) : voir « Base vectorielle » ci-dessous.
 
 ```python
 def generer_reponse(historique: list[dict], message: str) -> str:
@@ -300,16 +304,31 @@ utilise l'historique pour garder le sujet de la conversation.
   conditions d'admission (en français **et en arabe**) → critères d'admission ; bourses → page Bourses ;
   absences → règlement intérieur. **L'Arabizi ne marche pas encore** (« chhal el frais mta3 génie civil » ne
   remonte pas les frais) : normalisation à prévoir (epic E2).
+- **Base vectorielle et recherche (SA-46)** : PostgreSQL + pgvector (même base que les documents : un document
+  archivé perd ses vecteurs dans la même transaction, pas de second système à synchroniser). Chaque morceau
+  porte son établissement et ses pages (migration 0009). Point d'entrée pour l'assistant :
+  ```python
+  from app.rag.recherche import rechercher_passages
+  passages = rechercher_passages("Combien coûte la licence ?", "IIT", k=5)            # categorie="FRAIS" en option
+  # -> [Passage(texte, titre, source, page_debut, page_fin, categorie, etablissement, similarite, ...)]
+  ```
+  Ne renvoie **que** des passages autorisés, vérifiés sur l'origine même si un morceau interdit restait en
+  base : document `PUBLIE` (ni brouillon ni archive), page non supprimée et non exclue, **même établissement**
+  (une question IIT ne remonte jamais l'ISB). Testé avec des documents de test (`tests/test_recherche.py`) :
+  brouillon, archive, ISB, page supprimée, page exclue, morceau incohérent ; tous écartés. La question est
+  vectorisée par le même encodeur que les morceaux. Index HNSW : avec 214 morceaux, PostgreSQL préfère un tri
+  simple (~4 ms) ; il passe sur l'index HNSW quand le corpus grossit (vérifié avec `EXPLAIN`), et
+  `hnsw.iterative_scan` garantit k résultats malgré les filtres. **Pas de seuil de similarité** : à ajouter
+  dans SA-53 (le « Passeport des études » remonte parfois hors sujet).
 
 ### Ordre conseillé (backlog sprint 2)
 1. **SA-30 — choisir le LLM** (et confirmer le modèle d'embedding : bge-m3 est en place, voir SA-45).
    La colonne attend des vecteurs de **1024** dimensions. Autre taille = nouvelle migration.
    Ne jamais committer de clé d'API : la mettre dans `.env` et l'ajouter à `app/config.py` et à `.env.example`.
 2. ~~SA-44 — extraire le texte~~ : fait (voir ci-dessus).
-3. ~~SA-45 — découper et vectoriser~~ : fait (voir ci-dessus). **SA-46** — base vectorielle.
-4. **SA-53 — recherche** : les k morceaux les plus proches (`embedding <=> :vecteur_question`, distance cosinus),
-   vecteur de la question par `encodeur_par_defaut().question(texte)` (même modèle que les morceaux) ;
-   filtre facultatif sur `chunks.categorie`.
+3. ~~SA-45 — découper et vectoriser~~ et ~~SA-46 — base vectorielle~~ : faits (voir ci-dessus).
+4. **SA-53 — recherche** : améliorer `rechercher_passages` (SA-46) : seuil de similarité (ne rien renvoyer
+   plutôt qu'un passage hors sujet), éventuellement recherche par mots-clés en complément.
 5. **SA-54 / SA-55 — réponse avec sources** : envoyer au LLM la question, l'historique et les passages,
    et citer les URL des pages utilisées.
 6. **SA-48 → SA-50 — synchronisation** : comparer les hash, ne retraiter que les pages modifiées,

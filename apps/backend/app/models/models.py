@@ -343,6 +343,8 @@ class Chunk(Base):
     __table_args__ = (
         CheckConstraint("(page_id IS NULL) <> (document_id IS NULL)", name="ck_chunks_une_seule_origine"),
         CheckConstraint(valeurs_autorisees("categorie", CATEGORIES_CHUNK), name="ck_chunks_categorie"),
+        CheckConstraint(valeurs_autorisees("etablissement", ETABLISSEMENTS), name="ck_chunks_etablissement"),
+        CheckConstraint("page_fin IS NULL OR page_fin >= page_debut", name="ck_chunks_pages"),
         UniqueConstraint("page_id", "ordre", name="uq_chunks_page_ordre"),
         UniqueConstraint("document_id", "ordre", name="uq_chunks_document_ordre"),
         Index(
@@ -360,6 +362,10 @@ class Chunk(Base):
     )
     ordre: Mapped[int] = mapped_column(Integer)  # position du morceau dans la page ou le document
     categorie: Mapped[str] = mapped_column(String, default="AUTRE", server_default="AUTRE", index=True)  # SA-45
+    # SA-46 : copiés de l'origine à l'indexation, pour filtrer et citer sans jointure
+    etablissement: Mapped[str] = mapped_column(String, index=True)
+    page_debut: Mapped[int | None] = mapped_column(Integer, nullable=True)  # pages du PDF (None : page web)
+    page_fin: Mapped[int | None] = mapped_column(Integer, nullable=True)
     contenu: Mapped[str] = mapped_column(Text)  # en-tête de contexte + texte : c'est ce qui est vectorisé
     nb_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM), nullable=True)

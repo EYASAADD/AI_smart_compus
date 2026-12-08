@@ -100,7 +100,7 @@ def test_cycle_de_vie_et_remplacement_du_fichier():
 
     # Simule une indexation déjà faite, puis remplace le fichier : nouvelle version, indexation à refaire
     with SessionLocal() as db:
-        db.add(Chunk(document_id=doc["id"], ordre=0, contenu="ancien texte"))
+        db.add(Chunk(document_id=doc["id"], etablissement="IIT", ordre=0, contenu="ancien texte"))
         db.get(Document, doc["id"]).statut_indexation = "INDEXE"
         db.commit()
     nouveau = pdf_unique()
