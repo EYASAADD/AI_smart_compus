@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     # SA-26 : mémoire temporaire, nombre de messages récents transmis à l'assistant
     MEMOIRE_MESSAGES: int = 10
 
+    # SA-41 / SA-42 : stockage des documents officiels (volume Docker « documents »)
+    DOCUMENTS_DIR: str = "/data/documents"
+    DOCUMENTS_TAILLE_MAX_MO: int = 20
+
     model_config = SettingsConfigDict(env_file=".env")
 
 

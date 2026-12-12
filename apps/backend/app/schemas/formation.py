@@ -29,3 +29,12 @@ class TarifOut(BaseModel):
     montant: float
     devise: str
     periode: str
+    anneeUniversitaire: str | None = Field(default=None, validation_alias="annee_universitaire")
+    anneeEtude: int | None = Field(default=None, validation_alias="annee_etude")
+    public: str | None = None  # NATIONAL ou ETRANGER
+    langue: str | None = None  # FR ou ANG
+    profil: str | None = None  # STANDARD ou DIPLOME_NAU
+    fraisInscription: float | None = Field(default=None, validation_alias="frais_inscription")
+    fraisScolarite: float | None = Field(default=None, validation_alias="frais_scolarite")
+    documentId: int | None = Field(default=None, validation_alias="document_id")
+    reference: str | None = None

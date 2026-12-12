@@ -24,3 +24,6 @@ build/
 *.log
 Thumbs.db
 .DS_Store
+
+# Documents officiels fournis à la main (internes : ne pas publier dans Git)
+apps/backend/data/documents_fournis/
