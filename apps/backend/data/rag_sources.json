@@ -1,0 +1,21 @@
+{
+  "_role": "Configuration des sources du RAG (sprint 2 : SA-44 à SA-50). Lue par le futur robot d'ingestion.",
+  "sources": [
+    {"etablissement": "IIT", "nom": "Site officiel IIT", "url_base": "https://iit.tn/", "robots_txt": "tout autorisé (vérifié le 2026-12-03)"},
+    {"etablissement": "ISB", "nom": "Site officiel ISB", "url_base": "https://isb.tn/", "robots_txt": "non vérifié : site indisponible (HTTP 503) le 2026-12-03"}
+  ],
+  "pages_exclues": [
+    {
+      "url": "https://iit.tn/mastere/",
+      "raison": "Contient du texte de remplissage en anglais (« Quickly aggregate B2B users… ») : risque de réponses fausses. Décision d'équipe du 2026-12-03.",
+      "a_revoir_quand": "la page officielle sera corrigée"
+    }
+  ],
+  "informations_reservees_au_llm": [
+    "durée", "modalité", "conditions d'admission", "pièces à fournir", "frais",
+    "programme", "débouchés", "présentation des établissements"
+  ],
+  "notes": [
+    "Génie des Télécommunications est cité sur https://iit.tn/filieres-ingenieur/ mais n'existe pas dans le plan d'études : l'assistant ne doit pas le proposer."
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "_source": "Relevé sur https://iit.tn/ le 2026-12-03 (robots.txt : tout autorisé). Valeurs recopiées telles qu'écrites sur le site. Décision d'équipe : le site affiche seulement nom, établissement et niveau ; durée, modalité, conditions, frais, programme sont donnés par l'assistant (RAG + LLM). Génie des Télécommunications volontairement absent (pas dans le plan d'études). isb.tn était indisponible (HTTP 503) : ISB à compléter.",
+  "formations": [
+    {"etablissement": "IIT", "nom": "Cycle Préparatoire", "niveau": "Cycle préparatoire", "duree": null, "modalite": null, "url_source": "https://iit.tn/prepa/"},
+    {"etablissement": "IIT", "nom": "Licence en Systèmes Électriques Intelligents & Énergies Renouvelables (SEIER)", "niveau": "Licence", "duree": null, "modalite": null, "url_source": "https://iit.tn/licence-en-systemes-electriques-intelligents-energies-renouvelables/"},
+    {"etablissement": "IIT", "nom": "Licence en Mécatronique & Systèmes Intelligents", "niveau": "Licence", "duree": null, "modalite": null, "url_source": "https://iit.tn/licence-en-mecatronique-systemes-intelligents/"},
+    {"etablissement": "IIT", "nom": "Licence en informatique : Réseaux et Cybersécurité", "niveau": "Licence", "duree": null, "modalite": null, "url_source": "https://iit.tn/reseaux-et-cybersecurite/"},
+    {"etablissement": "IIT", "nom": "Licence en informatique : Systèmes Embarqués et Internet des Objets (IoT)", "niveau": "Licence", "duree": null, "modalite": null, "url_source": "https://iit.tn/systemes-embarques-internet-des-objets-iot/"},
+    {"etablissement": "IIT", "nom": "Licence en informatique : Big Data et Analyse de données", "niveau": "Licence", "duree": null, "modalite": null, "url_source": "https://iit.tn/big-data-et-analyse-de-donnees/"},
+    {"etablissement": "IIT", "nom": "Licence en informatique : Génie Logiciel & Systèmes Intelligents", "niveau": "Licence", "duree": null, "modalite": null, "url_source": "https://iit.tn/genie-logiciel-systemes-intelligents/"},
+    {"etablissement": "IIT", "nom": "Cycle Ingénieur Génie Civil", "niveau": "Cycle ingénieur", "duree": null, "modalite": null, "url_source": "https://iit.tn/filieres-ingenieur/genie-civil/"},
+    {"etablissement": "IIT", "nom": "Cycle Ingénieur Génie Mécanique", "niveau": "Cycle ingénieur", "duree": null, "modalite": null, "url_source": "https://iit.tn/filieres-ingenieur/genie-mecanique-2/"},
+    {"etablissement": "IIT", "nom": "Cycle Ingénieur Génie Informatique", "niveau": "Cycle ingénieur", "duree": null, "modalite": null, "url_source": "https://iit.tn/filieres-ingenieur/genie-informatique-2/"},
+    {"etablissement": "IIT", "nom": "Cycle Ingénieur Génie Industriel", "niveau": "Cycle ingénieur", "duree": null, "modalite": null, "url_source": "https://iit.tn/filieres-ingenieur/genie-industriel-2/"},
+    {"etablissement": "IIT", "nom": "Ingénieur Génie des Procédés", "niveau": "Cycle ingénieur", "duree": null, "modalite": null, "url_source": "https://iit.tn/genie-des-procedes/"},
+    {"etablissement": "IIT", "nom": "Mastère Industries 4.0", "niveau": "Mastère", "duree": null, "modalite": null, "url_source": "https://iit.tn/mastere/"},
+    {"etablissement": "IIT", "nom": "Architecture (International School of Architecture)", "niveau": null, "duree": null, "modalite": null, "url_source": "https://iit.tn/architecture-2/"}
+  ]
+}

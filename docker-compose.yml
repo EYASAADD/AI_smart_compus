@@ -1,0 +1,65 @@
+# SmartCampus AI — environnement de développement Docker
+# Lancement : docker compose up --build   (depuis WSL, dans ce dossier)
+
+name: smartcampus
+
+services:
+  # ---------------------------------------------------------------- PostgreSQL 16 + pgvector
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"   # accès depuis pgAdmin / DBeaver
+    volumes:
+      - pgdata:/var/lib/postgresql/data  # données persistées entre les redémarrages
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---------------------------------------------------------------- API FastAPI
+  backend:
+    build: ./apps/backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: http://localhost:5173
+      WATCHFILES_FORCE_POLLING: "true"   # rechargement auto fiable sur /mnt/c (WSL)
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./apps/backend:/app              # code monté : modifications prises en compte à chaud
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      start_period: 20s
+      retries: 5
+
+  # ---------------------------------------------------------------- Frontend Vite/React
+  frontend:
+    build: ./apps/frontend
+    restart: unless-stopped
+    environment:
+      VITE_API_URL: http://localhost:8000  # appelé par le navigateur, donc localhost
+      CHOKIDAR_USEPOLLING: "true"          # rechargement auto fiable sur /mnt/c (WSL)
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./apps/frontend:/app
+      - /app/node_modules                  # garde les node_modules du conteneur
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:

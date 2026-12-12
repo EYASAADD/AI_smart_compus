@@ -3,17 +3,20 @@
 .env.*
 !.env.example
 
-# Python
+# Python (toute l'équipe travaille avec Docker)
 __pycache__/
 *.py[cod]
-.venv/
+.venv*/
 venv/
 .pytest_cache/
+# Bases SQLite locales (ancien mode de développement)
+*.db
 
 # Node.js
 node_modules/
 dist/
 build/
+*.tsbuildinfo
 
 # IDE et système
 .vscode/
